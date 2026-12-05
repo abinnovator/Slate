@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::models::{
     AuthTestResponse, ConversationsResponse, HistoryResponse, PostMessageResponse,
-    UserInfoResponse,
+    SocketConnectionResponse, UserInfoResponse,
 };
 
 const API_URL: &str = "https://slack.com/api";
@@ -43,16 +43,20 @@ impl SlackWeb {
         self.call(token, "auth.test", Vec::new()).await
     }
 
+    pub async fn apps_connections_open(
+        &self,
+        token: &str,
+    ) -> Result<SocketConnectionResponse, String> {
+        self.call(token, "apps.connections.open", Vec::new()).await
+    }
+
     pub async fn conversations_history(
         &self,
         token: &str,
         channel: &str,
         cursor: Option<&str>,
     ) -> Result<HistoryResponse, String> {
-        let mut params = vec![
-            ("channel", channel.to_owned()),
-            ("limit", "100".to_owned()),
-        ];
+        let mut params = vec![("channel", channel.to_owned()), ("limit", "100".to_owned())];
         add_param(&mut params, "cursor", cursor);
         self.call(token, "conversations.history", params).await
     }
@@ -73,17 +77,9 @@ impl SlackWeb {
         self.call(token, "conversations.replies", params).await
     }
 
-    pub async fn users_info(
-        &self,
-        token: &str,
-        user: &str,
-    ) -> Result<UserInfoResponse, String> {
-        self.call(
-            token,
-            "users.info",
-            vec![("user", user.to_owned())],
-        )
-        .await
+    pub async fn users_info(&self, token: &str, user: &str) -> Result<UserInfoResponse, String> {
+        self.call(token, "users.info", vec![("user", user.to_owned())])
+            .await
     }
 
     pub async fn chat_post_message(
@@ -93,10 +89,7 @@ impl SlackWeb {
         text: &str,
         thread_ts: Option<&str>,
     ) -> Result<PostMessageResponse, String> {
-        let mut params = vec![
-            ("channel", channel.to_owned()),
-            ("text", text.to_owned()),
-        ];
+        let mut params = vec![("channel", channel.to_owned()), ("text", text.to_owned())];
         add_param(&mut params, "thread_ts", thread_ts);
         self.call(token, "chat.postMessage", params).await
     }

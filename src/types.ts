@@ -36,3 +36,10 @@ export type MessagePage = {
   next_cursor: string;
   has_more: boolean;
 };
+
+export type LiveMessageEvent = {
+  channel: string;
+  action: "new" | "changed" | "deleted";
+  ts: string;
+  message: Message | null;
+};

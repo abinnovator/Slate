@@ -1,10 +1,7 @@
 use serde::Serialize;
 use tauri::State;
 
-use crate::{
-    slack::models::Conversation,
-    state::AppState,
-};
+use crate::{slack::models::Conversation, state::AppState};
 
 #[derive(Serialize)]
 pub struct ConversationItem {
@@ -39,9 +36,7 @@ pub async fn list_conversations(state: State<'_, AppState>) -> Result<Conversati
             .users_conversations(&token, cursor.as_deref())
             .await?;
         for conversation in response.channels {
-            conversations.push(
-                conversation_item(&state, &token, conversation).await?,
-            );
+            conversations.push(conversation_item(&state, &token, conversation).await?);
         }
 
         let next_cursor = response.response_metadata.next_cursor;
@@ -63,9 +58,12 @@ async fn conversation_item(
     conversation: Conversation,
 ) -> Result<ConversationItem, String> {
     let display_name = match conversation.user.as_deref() {
-        Some(user_id) if conversation.is_im => {
-            Some(state.users.display_name(&state.slack, token, user_id).await?)
-        }
+        Some(user_id) if conversation.is_im => Some(
+            state
+                .users
+                .display_name(&state.slack, token, user_id)
+                .await?,
+        ),
         _ => None,
     };
 

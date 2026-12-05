@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { loadHistory } from "../lib/actions/slack.actions";
-import type { Message } from "../types";
+import type { LiveMessageEvent, Message } from "../types";
 import { MessageItem } from "./MessageItem";
 
 type MessageListProps = {
@@ -34,7 +35,7 @@ export function MessageList({ channelId }: MessageListProps) {
       .then((page) => {
         if (!current) return;
         scrollPosition.current = "bottom";
-        setMessages([...page.messages].reverse());
+        setMessages((existing) => mergeMessages([...page.messages].reverse(), existing));
         setCursor(page.next_cursor);
         setHasMore(page.has_more);
       })
@@ -49,6 +50,40 @@ export function MessageList({ channelId }: MessageListProps) {
 
     return () => {
       current = false;
+    };
+  }, [channelId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+
+    listen<LiveMessageEvent>("slack-message", ({ payload }) => {
+      if (payload.channel !== channelId) return;
+      if (payload.action === "deleted") {
+        setMessages((current) => current.filter((message) => message.ts !== payload.ts));
+        return;
+      }
+      const message = payload.message;
+      if (message) {
+        setMessages((current) => mergeMessages(current, [message]));
+      }
+    })
+      .then((stopListening) => {
+        if (cancelled) {
+          stopListening();
+        } else {
+          unlisten = stopListening;
+        }
+      })
+      .catch((reason: unknown) => {
+        if (!cancelled) {
+          setError(reason instanceof Error ? reason.message : String(reason));
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      unlisten?.();
     };
   }, [channelId]);
 
@@ -74,7 +109,9 @@ export function MessageList({ channelId }: MessageListProps) {
 
     try {
       const page = await loadHistory(channelId, cursor);
-      setMessages((current) => [...[...page.messages].reverse(), ...current]);
+      setMessages((current) =>
+        mergeMessages([...page.messages].reverse(), current),
+      );
       setCursor(page.next_cursor);
       setHasMore(page.has_more);
     } catch (reason) {
@@ -115,5 +152,17 @@ export function MessageList({ channelId }: MessageListProps) {
         ))}
       </div>
     </div>
+  );
+}
+
+function mergeMessages(...groups: Message[][]) {
+  const messages = new Map<string, Message>();
+  for (const group of groups) {
+    for (const message of group) {
+      messages.set(message.ts, message);
+    }
+  }
+  return [...messages.values()].sort(
+    (left, right) => Number(left.ts) - Number(right.ts),
   );
 }

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use tauri::State;
+use tauri::{AppHandle, State};
 
 use crate::state::AppState;
 
@@ -15,6 +15,7 @@ pub struct AuthStatus {
 
 #[tauri::command]
 pub async fn sign_in(
+    app: AppHandle,
     state: State<'_, AppState>,
     user_token: String,
     app_token: String,
@@ -28,6 +29,9 @@ pub async fn sign_in(
 
     let account = state.slack.auth_test(&user_token).await?;
     state.tokens.save(&user_token, &app_token)?;
+    state
+        .socket
+        .start(app, state.slack.clone(), state.users.clone(), app_token)?;
 
     Ok(AuthSession {
         user_name: account.user,
@@ -46,5 +50,6 @@ pub fn auth_status(state: State<'_, AppState>) -> Result<AuthStatus, String> {
 
 #[tauri::command]
 pub fn sign_out(state: State<'_, AppState>) -> Result<(), String> {
+    state.socket.stop()?;
     state.tokens.clear()
 }

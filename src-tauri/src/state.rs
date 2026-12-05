@@ -1,12 +1,14 @@
 use crate::{
-    slack::{users::UserCache, web::SlackWeb},
+    slack::{socket::SocketController, users::UserCache, web::SlackWeb},
     tokens::TokenStore,
 };
+use std::sync::Arc;
 
 pub struct AppState {
     pub tokens: TokenStore,
     pub slack: SlackWeb,
-    pub users: UserCache,
+    pub users: Arc<UserCache>,
+    pub socket: SocketController,
 }
 
 impl AppState {
@@ -14,7 +16,8 @@ impl AppState {
         Ok(Self {
             tokens: TokenStore,
             slack: SlackWeb::new()?,
-            users: UserCache::default(),
+            users: Arc::new(UserCache::default()),
+            socket: SocketController::default(),
         })
     }
 }

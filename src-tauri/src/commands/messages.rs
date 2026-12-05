@@ -1,9 +1,12 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use serde::Serialize;
 use tauri::State;
 
-use crate::{slack::models::Message, state::AppState};
+use crate::{
+    slack::{models::Message, users::mentioned_user_ids},
+    state::AppState,
+};
 
 #[derive(Serialize)]
 pub struct MessageItem {
@@ -56,12 +59,20 @@ async fn message_item(
     message: Message,
 ) -> Result<MessageItem, String> {
     let user_name = match message.user.as_deref() {
-        Some(user_id) => state.users.display_name(&state.slack, token, user_id).await?,
+        Some(user_id) => {
+            state
+                .users
+                .display_name(&state.slack, token, user_id)
+                .await?
+        }
         None => "Slack".to_owned(),
     };
     let mut mentions = HashMap::new();
     for user_id in mentioned_user_ids(&message.text) {
-        let name = state.users.display_name(&state.slack, token, &user_id).await?;
+        let name = state
+            .users
+            .display_name(&state.slack, token, &user_id)
+            .await?;
         mentions.insert(user_id, name);
     }
 
@@ -74,23 +85,4 @@ async fn message_item(
         reply_count: message.reply_count,
         mentions,
     })
-}
-
-fn mentioned_user_ids(text: &str) -> HashSet<String> {
-    let mut users = HashSet::new();
-    let mut rest = text;
-
-    while let Some(start) = rest.find("<@") {
-        rest = &rest[start + 2..];
-        let Some(end) = rest.find('>') else {
-            break;
-        };
-        let user_id = rest[..end].split('|').next().unwrap_or_default();
-        if !user_id.is_empty() {
-            users.insert(user_id.to_owned());
-        }
-        rest = &rest[end + 1..];
-    }
-
-    users
 }

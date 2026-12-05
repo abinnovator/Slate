@@ -1,7 +1,9 @@
-pub mod slack;
 mod commands;
+pub mod slack;
 mod state;
 mod tokens;
+
+use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -9,6 +11,21 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .manage(state)
+        .setup(|app| {
+            let state = app.state::<state::AppState>();
+            if let Some(token) = state.tokens.app_token().map_err(std::io::Error::other)? {
+                state
+                    .socket
+                    .start(
+                        app.handle().clone(),
+                        state.slack.clone(),
+                        state.users.clone(),
+                        token,
+                    )
+                    .map_err(std::io::Error::other)?;
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             commands::auth::auth_status,
             commands::auth::sign_in,

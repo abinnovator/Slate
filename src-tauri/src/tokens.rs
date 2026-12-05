@@ -15,9 +15,9 @@ impl TokenStore {
             .entry("user-token")
             .and_then(|entry| entry.set_password(user_token).map_err(keyring_error))
         {
-            let _ = self.entry("app-token").and_then(|entry| {
-                entry.delete_credential().map_err(keyring_error)
-            });
+            let _ = self
+                .entry("app-token")
+                .and_then(|entry| entry.delete_credential().map_err(keyring_error));
             return Err(format!("Could not save user token: {error}"));
         }
 

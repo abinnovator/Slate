@@ -42,3 +42,22 @@ impl UserCache {
         Ok(name)
     }
 }
+
+pub fn mentioned_user_ids(text: &str) -> impl Iterator<Item = String> + '_ {
+    let mut users = std::collections::HashSet::new();
+    let mut rest = text;
+
+    while let Some(start) = rest.find("<@") {
+        rest = &rest[start + 2..];
+        let Some(end) = rest.find('>') else {
+            break;
+        };
+        let user_id = rest[..end].split('|').next().unwrap_or_default();
+        if !user_id.is_empty() {
+            users.insert(user_id.to_owned());
+        }
+        rest = &rest[end + 1..];
+    }
+
+    users.into_iter()
+}

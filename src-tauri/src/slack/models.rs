@@ -92,6 +92,11 @@ pub struct AuthTestResponse {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct SocketConnectionResponse {
+    pub url: String,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct PostMessageResponse {
     pub channel: String,
     pub ts: String,
