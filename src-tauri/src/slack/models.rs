@@ -87,6 +87,8 @@ pub struct UserInfoResponse {
 #[derive(Debug, Deserialize)]
 pub struct AuthTestResponse {
     pub user: String,
+    #[serde(default)]
+    pub team: String,
 }
 
 #[derive(Debug, Deserialize)]

@@ -1,27 +1,26 @@
 import { useEffect, useState } from "react";
 import { SignIn } from "./components/SignIn";
+import { Workspace } from "./components/Workspace";
 import { authStatus } from "./lib/actions/slack.actions";
 import type { AuthSession } from "./types";
 
-type AppView = "checking" | "sign-in" | "connected" | "error";
+type AppView = "checking" | "sign-in" | "workspace" | "error";
 
 function App() {
   const [view, setView] = useState<AppView>("checking");
-  const [account, setAccount] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
     authStatus()
-      .then(({ signed_in }) => setView(signed_in ? "connected" : "sign-in"))
+      .then(({ signed_in }) => setView(signed_in ? "workspace" : "sign-in"))
       .catch((reason: unknown) => {
         setError(reason instanceof Error ? reason.message : String(reason));
         setView("error");
       });
   }, []);
 
-  const handleAuthenticated = (session: AuthSession) => {
-    setAccount(session.user_name);
-    setView("connected");
+  const handleAuthenticated = (_session: AuthSession) => {
+    setView("workspace");
   };
 
   if (view === "checking") {
@@ -32,17 +31,15 @@ function App() {
     return <SignIn onAuthenticated={handleAuthenticated} />;
   }
 
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-[#1b1b1b] p-6 text-[#ededed]">
-      {view === "error" ? (
-        <p className="max-w-lg text-center text-sm text-[#d3d3d3]">{error}</p>
-      ) : (
-        <p className="text-sm text-[#d3d3d3]">
-          Connected{account ? ` as ${account}` : ""}.
-        </p>
-      )}
-    </main>
-  );
+  if (view === "error") {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#1b1b1b] p-6 text-sm text-[#d3d3d3]">
+        {error}
+      </main>
+    );
+  }
+
+  return <Workspace />;
 }
 
 export default App;

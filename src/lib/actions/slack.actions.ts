@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { AuthSession, AuthStatus } from "../../types";
+import type { AuthSession, AuthStatus, ConversationList } from "../../types";
 
 export function authStatus() {
   return invoke<AuthStatus>("auth_status");
@@ -14,4 +14,8 @@ export function signIn(userToken: string, appToken: string) {
 
 export function signOut() {
   return invoke<void>("sign_out");
+}
+
+export function listConversations() {
+  return invoke<ConversationList>("list_conversations");
 }

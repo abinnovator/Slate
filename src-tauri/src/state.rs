@@ -1,8 +1,12 @@
-use crate::{slack::web::SlackWeb, tokens::TokenStore};
+use crate::{
+    slack::{users::UserCache, web::SlackWeb},
+    tokens::TokenStore,
+};
 
 pub struct AppState {
     pub tokens: TokenStore,
     pub slack: SlackWeb,
+    pub users: UserCache,
 }
 
 impl AppState {
@@ -10,6 +14,7 @@ impl AppState {
         Ok(Self {
             tokens: TokenStore,
             slack: SlackWeb::new()?,
+            users: UserCache::default(),
         })
     }
 }

@@ -12,7 +12,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::auth::auth_status,
             commands::auth::sign_in,
-            commands::auth::sign_out
+            commands::auth::sign_out,
+            commands::conversations::list_conversations
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
