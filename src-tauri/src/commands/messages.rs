@@ -53,7 +53,29 @@ pub async fn load_history(
     })
 }
 
-async fn message_item(
+#[tauri::command]
+pub async fn send_message(
+    state: State<'_, AppState>,
+    channel: String,
+    text: String,
+    thread_ts: Option<String>,
+) -> Result<MessageItem, String> {
+    if text.trim().is_empty() {
+        return Err("Message cannot be empty".to_owned());
+    }
+
+    let token = state
+        .tokens
+        .user_token()?
+        .ok_or_else(|| "Sign in to send messages".to_owned())?;
+    let response = state
+        .slack
+        .chat_post_message(&token, &channel, &text, thread_ts.as_deref())
+        .await?;
+    message_item(&state, &token, response.message).await
+}
+
+pub(crate) async fn message_item(
     state: &AppState,
     token: &str,
     message: Message,

@@ -43,3 +43,8 @@ export type LiveMessageEvent = {
   ts: string;
   message: Message | null;
 };
+
+export type SentMessage = {
+  channel: string;
+  message: Message;
+};

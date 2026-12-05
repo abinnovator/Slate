@@ -1,14 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { loadHistory } from "../lib/actions/slack.actions";
-import type { LiveMessageEvent, Message } from "../types";
+import type { LiveMessageEvent, Message, SentMessage } from "../types";
 import { MessageItem } from "./MessageItem";
 
 type MessageListProps = {
   channelId: string | null;
+  sentMessage: SentMessage | null;
 };
 
-export function MessageList({ channelId }: MessageListProps) {
+export function MessageList({ channelId, sentMessage }: MessageListProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [cursor, setCursor] = useState("");
   const [hasMore, setHasMore] = useState(false);
@@ -52,6 +53,12 @@ export function MessageList({ channelId }: MessageListProps) {
       current = false;
     };
   }, [channelId]);
+
+  useEffect(() => {
+    if (sentMessage?.channel === channelId) {
+      setMessages((current) => mergeMessages(current, [sentMessage.message]));
+    }
+  }, [channelId, sentMessage]);
 
   useEffect(() => {
     let cancelled = false;

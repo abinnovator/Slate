@@ -4,6 +4,7 @@ import type {
   AuthStatus,
   ConversationList,
   MessagePage,
+  Message,
 } from "../../types";
 
 export function authStatus() {
@@ -27,4 +28,16 @@ export function listConversations() {
 
 export function loadHistory(channel: string, cursor?: string) {
   return invoke<MessagePage>("load_history", { channel, cursor: cursor ?? null });
+}
+
+export function sendMessage(
+  channel: string,
+  text: string,
+  threadTs?: string,
+) {
+  return invoke<Message>("send_message", {
+    channel,
+    text,
+    threadTs: threadTs ?? null,
+  });
 }

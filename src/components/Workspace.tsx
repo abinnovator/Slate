@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
+import { Composer } from "./Composer";
 import { MessageList } from "./MessageList";
 import { Sidebar } from "./Sidebar";
 import { listConversations } from "../lib/actions/slack.actions";
-import type { Conversation } from "../types";
+import type { Conversation, Message, SentMessage } from "../types";
 
 export function Workspace() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [active, setActive] = useState<Conversation | null>(null);
+  const [sentMessage, setSentMessage] = useState<SentMessage | null>(null);
   const [workspaceName, setWorkspaceName] = useState("Slate");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -51,8 +53,16 @@ export function Workspace() {
               {active ? (active.is_private ? "Private channel" : "Conversation") : " "}
             </p>
           </header>
-          <MessageList channelId={active?.id ?? null} />
-          <div className="mb-1.5 ml-2 mr-2 h-[100px] shrink-0 rounded-[20px] bg-[#333] px-4 py-3" />
+          <MessageList
+            channelId={active?.id ?? null}
+            sentMessage={sentMessage}
+          />
+          <Composer
+            channelId={active?.id ?? null}
+            onMessageSent={(channel, message: Message) =>
+              setSentMessage({ channel, message })
+            }
+          />
         </section>
       </div>
     </main>

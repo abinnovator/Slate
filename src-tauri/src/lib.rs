@@ -31,7 +31,8 @@ pub fn run() {
             commands::auth::sign_in,
             commands::auth::sign_out,
             commands::conversations::list_conversations,
-            commands::messages::load_history
+            commands::messages::load_history,
+            commands::messages::send_message
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
