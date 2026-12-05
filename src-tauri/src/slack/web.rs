@@ -5,7 +5,8 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use super::models::{
-    ConversationsResponse, HistoryResponse, PostMessageResponse, UserInfoResponse,
+    AuthTestResponse, ConversationsResponse, HistoryResponse, PostMessageResponse,
+    UserInfoResponse,
 };
 
 const API_URL: &str = "https://slack.com/api";
@@ -36,6 +37,10 @@ impl SlackWeb {
         ];
         add_param(&mut params, "cursor", cursor);
         self.call(token, "users.conversations", params).await
+    }
+
+    pub async fn auth_test(&self, token: &str) -> Result<AuthTestResponse, String> {
+        self.call(token, "auth.test", Vec::new()).await
     }
 
     pub async fn conversations_history(

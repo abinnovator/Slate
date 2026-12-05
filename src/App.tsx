@@ -1,49 +1,46 @@
-import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
-import "./App.css";
+import { useEffect, useState } from "react";
+import { SignIn } from "./components/SignIn";
+import { authStatus } from "./lib/actions/slack.actions";
+import type { AuthSession } from "./types";
+
+type AppView = "checking" | "sign-in" | "connected" | "error";
 
 function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+  const [view, setView] = useState<AppView>("checking");
+  const [account, setAccount] = useState("");
+  const [error, setError] = useState("");
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
+  useEffect(() => {
+    authStatus()
+      .then(({ signed_in }) => setView(signed_in ? "connected" : "sign-in"))
+      .catch((reason: unknown) => {
+        setError(reason instanceof Error ? reason.message : String(reason));
+        setView("error");
+      });
+  }, []);
+
+  const handleAuthenticated = (session: AuthSession) => {
+    setAccount(session.user_name);
+    setView("connected");
+  };
+
+  if (view === "checking") {
+    return <main className="min-h-screen bg-[#1b1b1b]" />;
+  }
+
+  if (view === "sign-in") {
+    return <SignIn onAuthenticated={handleAuthenticated} />;
   }
 
   return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
-
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
+    <main className="flex min-h-screen items-center justify-center bg-[#1b1b1b] p-6 text-[#ededed]">
+      {view === "error" ? (
+        <p className="max-w-lg text-center text-sm text-[#d3d3d3]">{error}</p>
+      ) : (
+        <p className="text-sm text-[#d3d3d3]">
+          Connected{account ? ` as ${account}` : ""}.
+        </p>
+      )}
     </main>
   );
 }

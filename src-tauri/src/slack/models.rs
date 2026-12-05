@@ -85,6 +85,11 @@ pub struct UserInfoResponse {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct AuthTestResponse {
+    pub user: String,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct PostMessageResponse {
     pub channel: String,
     pub ts: String,
