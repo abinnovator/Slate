@@ -20,3 +20,19 @@ export type ConversationList = {
   workspace_name: string;
   conversations: Conversation[];
 };
+
+export type Message = {
+  ts: string;
+  user_id: string | null;
+  user_name: string;
+  text: string;
+  thread_ts: string | null;
+  reply_count: number;
+  mentions: Record<string, string>;
+};
+
+export type MessagePage = {
+  messages: Message[];
+  next_cursor: string;
+  has_more: boolean;
+};

@@ -1,5 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { AuthSession, AuthStatus, ConversationList } from "../../types";
+import type {
+  AuthSession,
+  AuthStatus,
+  ConversationList,
+  MessagePage,
+} from "../../types";
 
 export function authStatus() {
   return invoke<AuthStatus>("auth_status");
@@ -18,4 +23,8 @@ export function signOut() {
 
 export function listConversations() {
   return invoke<ConversationList>("list_conversations");
+}
+
+export function loadHistory(channel: string, cursor?: string) {
+  return invoke<MessagePage>("load_history", { channel, cursor: cursor ?? null });
 }
