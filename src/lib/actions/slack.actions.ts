@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type {
   AuthSession,
   AuthStatus,
+  ActivityFeed,
   ConversationList,
   MessagePage,
   Message,
@@ -24,6 +25,10 @@ export function signOut() {
 
 export function listConversations() {
   return invoke<ConversationList>("list_conversations");
+}
+
+export function loadActivity() {
+  return invoke<ActivityFeed>("load_activity");
 }
 
 export function loadHistory(channel: string, cursor?: string) {

@@ -21,6 +21,16 @@ export type ConversationList = {
   conversations: Conversation[];
 };
 
+export type ActivityItem = {
+  conversation: Conversation;
+  message: Message;
+};
+
+export type ActivityFeed = {
+  mentions: ActivityItem[];
+  recent: ActivityItem[];
+};
+
 export type Message = {
   ts: string;
   user_id: string | null;

@@ -5,6 +5,7 @@ type ChannelListProps = {
   conversations: Conversation[];
   activeId: string | null;
   filter: string;
+  tab: "channels" | "dms";
   onSelect: (conversation: Conversation) => void;
 };
 
@@ -12,51 +13,66 @@ export function ChannelList({
   conversations,
   activeId,
   filter,
+  tab,
   onSelect,
 }: ChannelListProps) {
-  const matches = (conversation: Conversation) => {
-    const name = conversation.display_name || conversation.name;
-    return name.toLowerCase().includes(filter.trim().toLowerCase());
-  };
-  const channels = conversations.filter(
-    (conversation) => !conversation.is_im && !conversation.is_mpim && !conversation.is_private && matches(conversation),
+  const search = filter.trim().toLowerCase();
+  const visible = conversations.filter((conversation) =>
+    (conversation.display_name || conversation.name)
+      .toLowerCase()
+      .includes(search),
   );
-  const privateChannels = conversations.filter(
-    (conversation) => !conversation.is_im && !conversation.is_mpim && conversation.is_private && matches(conversation),
+  const channels = visible.filter(
+    (conversation) => !conversation.is_im && !conversation.is_mpim,
   );
-  const directMessages = conversations.filter(
-    (conversation) => conversation.is_im && matches(conversation),
+  const active = channels.filter((conversation) => conversation.unread_count > 0);
+  const inactive = channels.filter((conversation) => conversation.unread_count === 0);
+  const dms = visible.filter(
+    (conversation) => conversation.is_im || conversation.is_mpim,
   );
-  const groupMessages = conversations.filter(
-    (conversation) => conversation.is_mpim && matches(conversation),
-  );
+
+  if (tab === "dms") {
+    return (
+      <div className="pt-2">
+        <ConversationSection
+          title="Recent DMs"
+          conversations={dms}
+          activeId={activeId}
+          onSelect={onSelect}
+        />
+        {dms.length === 0 && (
+          <p className="px-2 py-3 text-xs text-[#8e8e8e]">No recent DMs</p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-3 pt-2">
       <ConversationSection
-        title="Channels"
-        conversations={channels}
+        title="Active channels"
+        conversations={active}
         activeId={activeId}
         onSelect={onSelect}
       />
-      <ConversationSection
-        title="Private channels"
-        conversations={privateChannels}
-        activeId={activeId}
-        onSelect={onSelect}
-      />
-      <ConversationSection
-        title="Direct messages"
-        conversations={directMessages}
-        activeId={activeId}
-        onSelect={onSelect}
-      />
-      <ConversationSection
-        title="Group messages"
-        conversations={groupMessages}
-        activeId={activeId}
-        onSelect={onSelect}
-      />
+      {active.length === 0 && (
+        <p className="px-2 text-xs text-[#8e8e8e]">No active channels</p>
+      )}
+      <details className="group">
+        <summary className="cursor-pointer list-none px-2 py-1 text-[10px] uppercase tracking-wide text-[#858585] marker:hidden">
+          Inactive channels ({inactive.length})
+        </summary>
+        {inactive.length > 0 ? (
+          <ConversationSection
+            title=""
+            conversations={inactive}
+            activeId={activeId}
+            onSelect={onSelect}
+          />
+        ) : (
+          <p className="px-2 py-2 text-xs text-[#8e8e8e]">No inactive channels</p>
+        )}
+      </details>
     </div>
   );
 }
@@ -74,13 +90,13 @@ function ConversationSection({
   activeId,
   onSelect,
 }: ConversationSectionProps) {
-  if (conversations.length === 0) return null;
-
   return (
     <section>
-      <h2 className="px-2 pb-1 text-[10px] uppercase tracking-wide text-[#858585]">
-        {title}
-      </h2>
+      {title && (
+        <h2 className="px-2 pb-1 text-[10px] uppercase tracking-wide text-[#858585]">
+          {title}
+        </h2>
+      )}
       <ul className="flex flex-col gap-0.5">
         {conversations.map((conversation) => {
           const label =

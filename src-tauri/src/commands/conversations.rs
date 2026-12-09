@@ -33,7 +33,12 @@ pub async fn list_conversations(state: State<'_, AppState>) -> Result<Conversati
     loop {
         let response = state
             .slack
-            .users_conversations(&token, cursor.as_deref())
+            .users_conversations(
+                &token,
+                "public_channel,private_channel",
+                200,
+                cursor.as_deref(),
+            )
             .await?;
         for conversation in response.channels {
             conversations.push(conversation_item(&state, &token, conversation).await?);
@@ -46,13 +51,21 @@ pub async fn list_conversations(state: State<'_, AppState>) -> Result<Conversati
         cursor = Some(next_cursor);
     }
 
+    let response = state
+        .slack
+        .users_conversations(&token, "im,mpim", 10, None)
+        .await?;
+    for conversation in response.channels {
+        conversations.push(conversation_item(&state, &token, conversation).await?);
+    }
+
     Ok(ConversationList {
         workspace_name,
         conversations,
     })
 }
 
-async fn conversation_item(
+pub(crate) async fn conversation_item(
     state: &AppState,
     token: &str,
     conversation: Conversation,

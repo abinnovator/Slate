@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::models::{
     AuthTestResponse, ConversationsResponse, HistoryResponse, PostMessageResponse,
-    SocketConnectionResponse, UserInfoResponse,
+    SearchMessagesResponse, SocketConnectionResponse, UserInfoResponse,
 };
 
 const API_URL: &str = "https://slack.com/api";
@@ -29,14 +29,30 @@ impl SlackWeb {
     pub async fn users_conversations(
         &self,
         token: &str,
+        types: &str,
+        limit: usize,
         cursor: Option<&str>,
     ) -> Result<ConversationsResponse, String> {
-        let mut params = vec![
-            ("types", "public_channel,private_channel,im,mpim".to_owned()),
-            ("limit", "200".to_owned()),
-        ];
+        let mut params = vec![("types", types.to_owned()), ("limit", limit.to_string())];
         add_param(&mut params, "cursor", cursor);
         self.call(token, "users.conversations", params).await
+    }
+
+    pub async fn search_recent_messages(
+        &self,
+        token: &str,
+    ) -> Result<SearchMessagesResponse, String> {
+        self.call(
+            token,
+            "search.messages",
+            vec![
+                ("query", "after:2000-01-01".to_owned()),
+                ("count", "100".to_owned()),
+                ("sort", "timestamp".to_owned()),
+                ("sort_dir", "desc".to_owned()),
+            ],
+        )
+        .await
     }
 
     pub async fn auth_test(&self, token: &str) -> Result<AuthTestResponse, String> {

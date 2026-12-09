@@ -70,6 +70,42 @@ pub struct ConversationsResponse {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct SearchMessagesResponse {
+    pub messages: SearchMessageList,
+}
+
+#[derive(Debug, Default, Deserialize)]
+pub struct SearchMessageList {
+    #[serde(default)]
+    pub matches: Vec<SearchMessage>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SearchMessage {
+    pub ts: String,
+    #[serde(default)]
+    pub user: Option<String>,
+    #[serde(default)]
+    pub username: Option<String>,
+    #[serde(default)]
+    pub text: String,
+    #[serde(rename = "type", default)]
+    pub conversation_type: String,
+    pub channel: SearchChannel,
+    #[serde(default)]
+    pub thread_ts: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SearchChannel {
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub is_private: bool,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct HistoryResponse {
     #[serde(default)]
     pub messages: Vec<Message>,
