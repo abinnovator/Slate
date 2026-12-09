@@ -7,9 +7,14 @@ import { MessageItem } from "./MessageItem";
 type MessageListProps = {
   channelId: string | null;
   sentMessage: SentMessage | null;
+  onOpenThread: (message: Message) => void;
 };
 
-export function MessageList({ channelId, sentMessage }: MessageListProps) {
+export function MessageList({
+  channelId,
+  sentMessage,
+  onOpenThread,
+}: MessageListProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [cursor, setCursor] = useState("");
   const [hasMore, setHasMore] = useState(false);
@@ -36,7 +41,12 @@ export function MessageList({ channelId, sentMessage }: MessageListProps) {
       .then((page) => {
         if (!current) return;
         scrollPosition.current = "bottom";
-        setMessages((existing) => mergeMessages([...page.messages].reverse(), existing));
+        setMessages((existing) =>
+          mergeMessages(
+            [...page.messages].reverse().filter(isChannelMessage),
+            existing,
+          ),
+        );
         setCursor(page.next_cursor);
         setHasMore(page.has_more);
       })
@@ -55,7 +65,10 @@ export function MessageList({ channelId, sentMessage }: MessageListProps) {
   }, [channelId]);
 
   useEffect(() => {
-    if (sentMessage?.channel === channelId) {
+    if (
+      sentMessage?.channel === channelId &&
+      isChannelMessage(sentMessage.message)
+    ) {
       setMessages((current) => mergeMessages(current, [sentMessage.message]));
     }
   }, [channelId, sentMessage]);
@@ -68,10 +81,34 @@ export function MessageList({ channelId, sentMessage }: MessageListProps) {
       if (payload.channel !== channelId) return;
       if (payload.action === "deleted") {
         setMessages((current) => current.filter((message) => message.ts !== payload.ts));
+        if (payload.thread_ts) {
+          setMessages((current) =>
+            current.map((message) =>
+              message.ts === payload.thread_ts
+                ? {
+                    ...message,
+                    reply_count: Math.max(0, message.reply_count - 1),
+                  }
+                : message,
+            ),
+          );
+        }
         return;
       }
       const message = payload.message;
       if (message) {
+        if (!isChannelMessage(message)) {
+          if (payload.action === "new") {
+            setMessages((current) =>
+              current.map((item) =>
+                item.ts === message.thread_ts
+                  ? { ...item, reply_count: item.reply_count + 1 }
+                  : item,
+              ),
+            );
+          }
+          return;
+        }
         setMessages((current) => mergeMessages(current, [message]));
       }
     })
@@ -117,7 +154,10 @@ export function MessageList({ channelId, sentMessage }: MessageListProps) {
     try {
       const page = await loadHistory(channelId, cursor);
       setMessages((current) =>
-        mergeMessages([...page.messages].reverse(), current),
+        mergeMessages(
+          [...page.messages].reverse().filter(isChannelMessage),
+          current,
+        ),
       );
       setCursor(page.next_cursor);
       setHasMore(page.has_more);
@@ -155,11 +195,19 @@ export function MessageList({ channelId, sentMessage }: MessageListProps) {
         )}
         {error && <p className="px-5 py-3 text-xs text-[#d3a2a2]">{error}</p>}
         {messages.map((message) => (
-          <MessageItem key={message.ts} message={message} />
+          <MessageItem
+            key={message.ts}
+            message={message}
+            onOpenThread={onOpenThread}
+          />
         ))}
       </div>
     </div>
   );
+}
+
+function isChannelMessage(message: Message) {
+  return !message.thread_ts || message.thread_ts === message.ts;
 }
 
 function mergeMessages(...groups: Message[][]) {

@@ -32,6 +32,7 @@ pub fn run() {
             commands::auth::sign_out,
             commands::conversations::list_conversations,
             commands::messages::load_history,
+            commands::messages::load_replies,
             commands::messages::send_message
         ])
         .run(tauri::generate_context!())

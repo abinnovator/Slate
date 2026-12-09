@@ -74,6 +74,7 @@ pub struct MessageEvent {
     pub channel: String,
     pub action: String,
     pub ts: String,
+    pub thread_ts: Option<String>,
     pub message: Option<LiveMessage>,
 }
 
@@ -200,6 +201,20 @@ async fn emit_message_event(
     }
 
     let event_kind = subtype.or(event_type);
+    let message_thread_ts = event
+        .get("message")
+        .and_then(|message| message.get("thread_ts"))
+        .and_then(Value::as_str);
+    let previous_thread_ts = event
+        .get("previous_message")
+        .and_then(|message| message.get("thread_ts"))
+        .and_then(Value::as_str);
+    let thread_ts = event
+        .get("thread_ts")
+        .and_then(Value::as_str)
+        .or(message_thread_ts)
+        .or(previous_thread_ts)
+        .map(str::to_owned);
     let (action, message_value, ts) = match event_kind {
         Some("message_changed") => {
             let message = event.get("message").cloned().unwrap_or(Value::Null);
@@ -246,6 +261,7 @@ async fn emit_message_event(
             channel,
             action: action.to_owned(),
             ts,
+            thread_ts,
             message,
         },
     )

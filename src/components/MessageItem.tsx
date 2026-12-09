@@ -4,9 +4,10 @@ import type { Message } from "../types";
 
 type MessageItemProps = {
   message: Message;
+  onOpenThread?: (message: Message) => void;
 };
 
-export function MessageItem({ message }: MessageItemProps) {
+export function MessageItem({ message, onOpenThread }: MessageItemProps) {
   return (
     <article className="group flex gap-3 px-5 py-3 hover:bg-[#242424]">
       <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-[#343434] text-[10px] text-[#c8c8c8]">
@@ -24,11 +25,19 @@ export function MessageItem({ message }: MessageItemProps) {
         <p className="whitespace-pre-wrap break-words text-xs leading-5 text-[#c8c8c8]">
           <Mrkdwn text={message.text} mentions={message.mentions} />
         </p>
-        {message.reply_count > 0 && (
-          <span className="mt-2 inline-flex items-center gap-1 text-[10px] text-[#aeb85d]">
+        {onOpenThread && (
+          <button
+            type="button"
+            onClick={() => onOpenThread(message)}
+            className={`mt-2 inline-flex items-center gap-1 text-[10px] text-[#aeb85d] hover:text-[#e3eaa1] ${
+              message.reply_count === 0 ? "opacity-0 group-hover:opacity-100" : ""
+            }`}
+          >
             <MessageSquareText size={12} />
-            {message.reply_count} replies
-          </span>
+            {message.reply_count > 0
+              ? `${message.reply_count} replies`
+              : "Reply"}
+          </button>
         )}
       </div>
     </article>

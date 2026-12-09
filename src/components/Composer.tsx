@@ -5,10 +5,15 @@ import type { Message } from "../types";
 
 type ComposerProps = {
   channelId: string | null;
+  threadTs?: string;
   onMessageSent: (channel: string, message: Message) => void;
 };
 
-export function Composer({ channelId, onMessageSent }: ComposerProps) {
+export function Composer({
+  channelId,
+  threadTs,
+  onMessageSent,
+}: ComposerProps) {
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
@@ -19,7 +24,7 @@ export function Composer({ channelId, onMessageSent }: ComposerProps) {
     setSending(true);
 
     try {
-      const message = await sendMessage(channelId, text);
+      const message = await sendMessage(channelId, text, threadTs);
       onMessageSent(channelId, message);
       setText("");
     } catch (reason) {

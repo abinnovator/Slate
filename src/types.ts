@@ -41,6 +41,7 @@ export type LiveMessageEvent = {
   channel: string;
   action: "new" | "changed" | "deleted";
   ts: string;
+  thread_ts: string | null;
   message: Message | null;
 };
 

@@ -54,6 +54,33 @@ pub async fn load_history(
 }
 
 #[tauri::command]
+pub async fn load_replies(
+    state: State<'_, AppState>,
+    channel: String,
+    thread_ts: String,
+) -> Result<MessagePage, String> {
+    let token = state
+        .tokens
+        .user_token()?
+        .ok_or_else(|| "Sign in to load thread replies".to_owned())?;
+    let response = state
+        .slack
+        .conversations_replies(&token, &channel, &thread_ts, None)
+        .await?;
+    let mut messages = Vec::with_capacity(response.messages.len());
+
+    for message in response.messages {
+        messages.push(message_item(&state, &token, message).await?);
+    }
+
+    Ok(MessagePage {
+        messages,
+        next_cursor: response.response_metadata.next_cursor,
+        has_more: response.has_more,
+    })
+}
+
+#[tauri::command]
 pub async fn send_message(
     state: State<'_, AppState>,
     channel: String,

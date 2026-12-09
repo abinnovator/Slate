@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Composer } from "./Composer";
 import { MessageList } from "./MessageList";
 import { Sidebar } from "./Sidebar";
+import { ThreadPanel } from "./ThreadPanel";
 import { listConversations } from "../lib/actions/slack.actions";
 import type { Conversation, Message, SentMessage } from "../types";
 
@@ -9,6 +10,7 @@ export function Workspace() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [active, setActive] = useState<Conversation | null>(null);
   const [sentMessage, setSentMessage] = useState<SentMessage | null>(null);
+  const [thread, setThread] = useState<Message | null>(null);
   const [workspaceName, setWorkspaceName] = useState("Slate");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -26,6 +28,10 @@ export function Workspace() {
   }, []);
 
   const activeName = active?.display_name || active?.name || "Select a conversation";
+  const handleSelectConversation = (conversation: Conversation) => {
+    setActive(conversation);
+    setThread(null);
+  };
 
   return (
     <main className="h-screen min-h-[480px] bg-[#1b1b1b] p-3 text-[#ededed]">
@@ -43,7 +49,7 @@ export function Workspace() {
           workspaceName={workspaceName}
           loading={loading}
           error={error}
-          onSelect={setActive}
+          onSelect={handleSelectConversation}
         />
 
         <section className="flex min-w-0 flex-col overflow-hidden rounded-lg bg-[#1e1e1e]">
@@ -53,16 +59,29 @@ export function Workspace() {
               {active ? (active.is_private ? "Private channel" : "Conversation") : " "}
             </p>
           </header>
-          <MessageList
-            channelId={active?.id ?? null}
-            sentMessage={sentMessage}
-          />
-          <Composer
-            channelId={active?.id ?? null}
-            onMessageSent={(channel, message: Message) =>
-              setSentMessage({ channel, message })
-            }
-          />
+          <div className="flex min-h-0 flex-1">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+              <MessageList
+                channelId={active?.id ?? null}
+                sentMessage={sentMessage}
+                onOpenThread={setThread}
+              />
+              <Composer
+                channelId={active?.id ?? null}
+                onMessageSent={(channel, message: Message) =>
+                  setSentMessage({ channel, message })
+                }
+              />
+            </div>
+            {active && thread && (
+              <ThreadPanel
+                key={`${active.id}:${thread.ts}`}
+                channelId={active.id}
+                rootMessage={thread}
+                onClose={() => setThread(null)}
+              />
+            )}
+          </div>
         </section>
       </div>
     </main>

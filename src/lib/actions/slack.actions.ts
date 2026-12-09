@@ -30,6 +30,10 @@ export function loadHistory(channel: string, cursor?: string) {
   return invoke<MessagePage>("load_history", { channel, cursor: cursor ?? null });
 }
 
+export function loadReplies(channel: string, threadTs: string) {
+  return invoke<MessagePage>("load_replies", { channel, threadTs });
+}
+
 export function sendMessage(
   channel: string,
   text: string,
