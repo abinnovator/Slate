@@ -6,8 +6,11 @@ use std::{
 use futures_util::{SinkExt, StreamExt};
 use serde::Serialize;
 use serde_json::Value;
-use tauri::{AppHandle, Emitter};
-use tokio::{sync::mpsc, task::JoinHandle};
+use tauri::{
+    AppHandle, Emitter,
+    async_runtime::{self, JoinHandle},
+};
+use tokio::sync::mpsc;
 use tokio_tungstenite::{connect_async, tungstenite::Message as WsMessage};
 
 use super::{
@@ -36,7 +39,7 @@ impl SocketController {
         if let Some(previous) = task.take() {
             previous.abort();
         }
-        *task = Some(tokio::spawn(run_socket(app, slack, users, token)));
+        *task = Some(async_runtime::spawn(run_socket(app, slack, users, token)));
         Ok(())
     }
 
